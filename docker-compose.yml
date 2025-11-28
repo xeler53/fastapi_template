@@ -1,0 +1,42 @@
+services:
+  fastapi:
+    build: 
+      context: ./core
+      dockerfile: Dockerfile
+    container_name: fastapi
+    ports:
+      - ${core_host_port}:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app_network
+    environment:
+      - postgres_user=${postgres_user}
+      - postgres_password=${postgres_password}
+      - postgres_host=postgres
+      - postgres_port=5432
+      - postgres_db=${postgres_db}
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    ports:
+      - ${postgres_host_port}:5432
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      - POSTGRES_USER=${postgres_user}
+      - POSTGRES_PASSWORD=${postgres_password}
+      - POSTGRES_DB=${postgres_db}
+volumes:
+  pg_data:
+networks:
+  app_network:
+    driver: bridge
